@@ -7,7 +7,15 @@ Concepts: hashing (SHA-256 → base62), LRU cache (hash map + doubly linked list
     python app.py        # open http://127.0.0.1:5000
 
 ## Files
-- lru_cache.py – LRUCache (O(1) get/put)
-- shortener.py – URLShortener (hash, collision handling, cache lookup)
-- app.py – Flask API (/api/shorten, /api/resolve/<code>, /api/stats, /<code> redirect)
-- static/index.html – frontend demo showing cache state, hits/misses, evictions
+- `lru_cache.py` - LRUCache (O(1) get/put)
+- `shortener.py` - URLShortener (hashing, collision handling, cache lookup)
+- `app.py` - Flask API (`/api/shorten`, `/api/resolve/{code}`, `/api/stats`, redirect)
+- `static/index.html` - frontend demo showing cache state, hits/misses, evictions
+
+## Demo
+
+### Cache hit
+![Cache hit](hit.png)
+
+### Cache miss with eviction
+![Cache miss and eviction](miss-eviction.png)
