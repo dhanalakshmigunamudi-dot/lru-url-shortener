@@ -14,8 +14,11 @@ Concepts: hashing (SHA-256 → base62), LRU cache (hash map + doubly linked list
 
 ## Demo
 
+### Overview
+![Overview](lru-url%20shortner.jpeg)
+
 ### Cache hit
-![Cache hit](hit.png)
+![Cache hit](hit.png.jpeg)
 
 ### Cache miss with eviction
-![Cache miss and eviction](miss-eviction.png)
+![Cache miss and eviction](miss-eviction.png.jpeg)
