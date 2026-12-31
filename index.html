@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LRU URL Shortener</title>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mut:#6b7280;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--bd:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#181b24;--tx:#e8eaf0;--mut:#9aa1b0;--bd:#2a2f3c}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);padding:16px}
+.wrap{max-width:760px;margin:auto}h1{font-size:1.4rem}h2{font-size:1rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}input{flex:1;min-width:200px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx)}
+button{padding:10px 16px;border:0;border-radius:8px;background:var(--ac);color:#fff;cursor:pointer}
+.mut{color:var(--mut);font-size:.85rem}table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{text-align:left;padding:6px;border-bottom:1px solid var(--bd);word-break:break-all}
+.tag{padding:2px 8px;border-radius:99px;font-size:.75rem;color:#fff}.HIT{background:var(--ok)}.MISS{background:var(--bad)}
+.slots{display:flex;gap:8px;flex-wrap:wrap}.slot{flex:1;min-width:150px;border:2px dashed var(--bd);border-radius:10px;padding:10px;font-size:.85rem;word-break:break-all}
+.slot.full{border:2px solid var(--ac)}.slot b{display:block;font-size:.7rem;color:var(--mut)}
+.stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{font-size:.85rem}.stats strong{display:block;font-size:1.3rem}
+</style></head><body><div class="wrap">
+<h1>LRU-Cache URL Shortener</h1>
+<p class="mut">SHA-256 → base62 codes · cache capacity 3 · least recently used entry is evicted.</p>
+
+<div class="card"><h2>1. Shorten a URL</h2>
+<div class="row"><input id="url" placeholder="https://example.com/some/long/path"><button onclick="shorten()">Shorten</button></div>
+<p id="msg" class="mut"></p></div>
+
+<div class="card"><h2>2. All short links (click Resolve to look up)</h2>
+<table><thead><tr><th>Code</th><th>Original URL</th><th></th></tr></thead><tbody id="links"></tbody></table>
+<p id="res" class="mut"></p></div>
+
+<div class="card"><h2>3. LRU cache (most recent → least recent)</h2>
+<div class="slots" id="slots"></div><br>
+<div class="stats" id="stats"></div></div>
+</div>
+<script>
+const links=[];
+const $=id=>document.getElementById(id);
+async function api(p,o){const r=await fetch(p,o);return [r.ok,await r.json()]}
+async function shorten(){
+  const [ok,d]=await api('/api/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:$('url').value})});
+  if(!ok){$('msg').textContent='Error: '+d.error;return}
+  $('msg').innerHTML='Short URL: <a href="'+d.short_url+'" target="_blank">'+d.short_url+'</a>';
+  if(!links.find(l=>l.code===d.code))links.push(d);
+  $('url').value='';render();refresh();
+}
+async function resolve(code){
+  const [ok,d]=await api('/api/resolve/'+code);
+  if(!ok){$('res').textContent=d.error;return}
+  $('res').innerHTML='<span class="tag '+d.status+'">'+d.status+'</span> '+d.code+' → '+d.url+(d.evicted?' &nbsp;(evicted <b>'+d.evicted+'</b>)':'');
+  refresh();
+}
+function render(){
+  $('links').innerHTML=links.map(l=>'<tr><td>'+l.code+'</td><td>'+l.url+'</td><td><button onclick="resolve(\''+l.code+'\')">Resolve</button></td></tr>').join('');
+}
+async function refresh(){
+  const [,s]=await api('/api/stats');
+  let h='';
+  for(let i=0;i<s.capacity;i++){const c=s.cache[i];
+    h+=c?'<div class="slot full"><b>'+(i==0?'MOST RECENT':i==s.capacity-1?'LEAST RECENT (next evicted)':'')+'</b>'+c.code+'<br>'+c.url+'</div>':'<div class="slot"><b>empty</b></div>'}
+  $('slots').innerHTML=h;
+  $('stats').innerHTML='<div><strong>'+s.hits+'</strong>hits</div><div><strong>'+s.misses+'</strong>misses</div><div><strong>'+s.hit_rate+'%</strong>hit rate</div><div><strong>'+s.urls+'</strong>URLs stored</div>';
+}
+refresh();
+</script></body></html>
